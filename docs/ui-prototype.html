@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>会话同步插件 · 设置页 UI 原型</title>
+<style>
+  :root{
+    --dsw-alias-bg-layer-0:#f7f8fa; --dsw-alias-bg-layer-1:#ffffff; --dsw-alias-bg-layer-2:#f3f4f6;
+    --dsw-alias-border-l1:#e5e7eb; --dsw-alias-border-l2:#e2e4e8; --dsw-alias-border-l3:#c9ccd2;
+    --dsw-alias-label-primary:#1f2329; --dsw-alias-label-secondary:#646a73; --dsw-alias-label-tertiary:#8f959e;
+    --dsw-alias-state-business-primary:#3370ff; --dsw-alias-state-success-primary:#34b37e;
+    --dsw-alias-state-error-primary:#ef4444; --dsw-radius-sm:8px; --dsw-radius-md:12px;
+  }
+  *{box-sizing:border-box}
+  /* 细滚动条（拉取 / 推送列表面板） */
+  .flatlist::-webkit-scrollbar,.wsTree::-webkit-scrollbar{width:8px}
+  .flatlist::-webkit-scrollbar-thumb,.wsTree::-webkit-scrollbar-thumb{background:var(--dsw-alias-border-l3);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+  .flatlist::-webkit-scrollbar-thumb:hover,.wsTree::-webkit-scrollbar-thumb:hover{background:var(--dsw-alias-label-tertiary);background-clip:padding-box}
+  .flatlist::-webkit-scrollbar-track,.wsTree::-webkit-scrollbar-track{background:transparent}
+  .flatlist,.wsTree{scrollbar-width:thin;scrollbar-color:var(--dsw-alias-border-l3) transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--dsw-alias-bg-layer-0);color:var(--dsw-alias-label-primary);font-size:14px;line-height:22px}
+  .app{display:flex;min-height:100vh}
+
+  /* 左侧设置导航（示意） */
+  .nav{width:220px;flex:none;background:var(--dsw-alias-bg-layer-1);border-right:1px solid var(--dsw-alias-border-l1);padding:20px 12px}
+  .nav h3{margin:0 8px 12px;font-size:12px;color:var(--dsw-alias-label-tertiary);font-weight:600}
+  .nav-item{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-radius:6px;color:var(--dsw-alias-label-secondary);font-size:13px}
+  .nav-item.active{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-weight:600}
+  .nav-item .ic{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:var(--dsw-alias-state-business-primary)}
+
+  /* 主内容 */
+  .main{flex:1;min-width:0;padding:32px clamp(24px,4vw,56px) 64px;overflow:auto}
+  .main>*{max-width:980px}
+  .crumb{color:var(--dsw-alias-label-tertiary);font-size:12px;margin-bottom:8px}
+  h1{font-size:20px;line-height:28px;margin:0 0 4px}
+  .sub{color:var(--dsw-alias-label-tertiary);font-size:13px;margin:0 0 20px}
+
+  .settingsHeader{display:flex;flex-direction:column;gap:16px;margin-bottom:16px}
+  .settingsIntro{margin:0;max-width:42em;color:var(--dsw-alias-label-tertiary);font-size:14px;line-height:22px}
+  .settingsGroup{margin:0 0 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);
+    background:var(--dsw-alias-bg-layer-2);overflow:hidden}
+  .settingsGroupHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;padding:0 10px;margin:0;user-select:none}
+  .settingsGroupTitle{display:flex;align-items:center;gap:8px;min-width:0;margin:0;color:var(--dsw-alias-label-primary);font-size:13px;font-weight:600}
+  .settingsGroupTitle .dot{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-business-primary)}
+  .count{flex:none;color:var(--dsw-alias-label-tertiary);font-size:12px}
+  .settingsRow{display:grid;grid-template-columns:184px minmax(0,1fr);align-items:center;gap:16px;min-height:48px;
+    padding:6px 12px;border-top:1px solid var(--dsw-alias-border-l2)}
+  .settingsRow .label{font-size:13px;font-weight:500}
+  .settingsRow .desc{display:block;font-size:12px;line-height:16px;color:var(--dsw-alias-label-secondary);font-weight:400}
+  /* 文本前勾选框（附件开关） */
+  .ckLabel{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:13px;font-weight:500}
+  .ckLabel input[type=checkbox]{width:15px;height:15px;accent-color:var(--dsw-alias-state-business-primary);cursor:pointer;margin:0}
+  /* 紧凑选项行：label 与选择器贴近 */
+  .settingsRow.optRow{grid-template-columns:auto minmax(0,1fr);gap:10px;min-height:42px}
+  .field{display:flex;align-items:center;gap:8px}
+  input[type=text],input[type=number]{height:32px;padding:0 10px;border:.5px solid var(--dsw-alias-border-l3);
+    border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;width:100%}
+  input:focus{outline:none;border-color:var(--dsw-alias-state-business-primary);box-shadow:0 0 0 1px var(--dsw-alias-state-business-primary)}
+  select.sel{height:32px;padding:0 8px;border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);
+    background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;cursor:pointer}
+  select.sel:focus{outline:none;border-color:var(--dsw-alias-state-business-primary)}
+
+  .seg{display:inline-flex;background:var(--dsw-alias-bg-layer-1);border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);padding:2px}
+  .seg button{border:0;background:transparent;color:var(--dsw-alias-label-secondary);height:26px;padding:0 12px;border-radius:6px;font:inherit;font-size:12px;cursor:pointer}
+  .seg button.on{background:var(--dsw-alias-state-business-primary);color:#fff}
+
+  button.btn{border:.5px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);
+    height:30px;padding:0 12px;border-radius:var(--dsw-radius-sm);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+  button.btn:hover{border-color:var(--dsw-alias-state-business-primary)}
+  button.btn.primary{background:var(--dsw-alias-state-business-primary);color:#fff;border-color:var(--dsw-alias-state-business-primary)}
+  button.btn.danger{color:var(--dsw-alias-state-error-primary)}
+  button.btn.danger:hover{border-color:var(--dsw-alias-state-error-primary)}
+  button.btn.sm{height:26px;padding:0 10px}
+  button.btn:disabled{opacity:.5;cursor:not-allowed}
+
+  .switch{width:30px;height:17px;border-radius:9px;background:var(--dsw-alias-border-l3);position:relative;cursor:pointer;transition:.15s;flex:none;vertical-align:middle}
+  .switch:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:.15s}
+  .switch.on{background:var(--dsw-alias-state-business-primary)}
+  .switch.on:after{left:15px}
+
+  .radio-group{display:inline-flex;align-items:center;gap:18px}
+  .radio{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;color:var(--dsw-alias-label-secondary)}
+  .radio input{position:absolute;opacity:0;width:0;height:0}
+  .radio .dot{width:15px;height:15px;border:1.5px solid var(--dsw-alias-border-l3);border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;flex:none;transition:.12s}
+  .radio .dot:after{content:"";width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-state-business-primary);transform:scale(0);transition:.12s}
+  .radio input:checked + .dot{border-color:var(--dsw-alias-state-business-primary)}
+  .radio input:checked + .dot:after{transform:scale(1)}
+
+  .settingsToolbar{display:flex;align-items:center;gap:8px;margin-bottom:0;width:100%;min-width:0;padding:10px 12px;border-top:1px solid var(--dsw-alias-border-l2)}
+  .toolbarStack{display:flex;flex-direction:column;gap:8px;width:100%;min-width:0}
+  .toolbarStack .settingsToolbar{border-top:0;padding:0}
+  .toolbarStack .rowLine{display:flex;align-items:center;gap:8px;width:100%;min-width:0}
+  .settingsSearch{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+  .actions{display:flex;align-items:center;gap:6px;flex:none}
+  .segLabel{color:var(--dsw-alias-label-secondary);font-size:12px}
+
+  /* 推送：附件两项同一行 */
+  .attachRow{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  /* 推送附件两项：列宽不足时自动换行，各占一行 */
+  .settingsRow.attachRowWrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:center;min-height:48px}
+
+  /* 拉取：平铺列表（无工作区分类）；列宽/行过多时侧边滚动 */
+  .flatlist{padding:4px 12px 8px;max-height:320px;overflow-y:auto;overscroll-behavior:contain}
+  .prow{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:8px;min-height:52px;
+    padding:8px 4px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+  .prow:last-child{border-bottom:0}
+  .prow:hover{background:var(--dsw-alias-bg-layer-2)}
+  .pcontent{display:block;min-width:0}
+  .stitle{display:inline-block;max-width:100%;vertical-align:top;font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .stitle:hover{color:var(--dsw-alias-state-business-primary)}
+  /* 时间 + UUID：列宽不足时自动换成两行 */
+  .pmeta{margin-top:1px;display:flex;flex-wrap:wrap;gap:1px 10px;color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:13px}
+  .ptime{color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+  .suid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* 推送：按工作区分组勾选；侧边滚动 */
+  .wsTree{border-top:1px solid var(--dsw-alias-border-l2);padding:6px 12px 10px;max-height:360px;overflow-y:auto;overscroll-behavior:contain}
+  .wsGroup{border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);margin-bottom:8px;overflow:hidden}
+  .wsGroup:last-child{margin-bottom:0}
+  .wsHead{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:8px;min-height:36px;padding:4px 10px;cursor:pointer;user-select:none}
+  .wsHead:hover{background:var(--dsw-alias-bg-layer-2)}
+  .wsName{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;min-width:0;flex-wrap:wrap}
+  .wsName .ic{color:var(--dsw-alias-state-business-primary)}
+  .wsName .wstitle{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}
+  .wsName .path{flex-basis:100%;display:block;margin-left:18px;color:var(--dsw-alias-label-tertiary);font-size:11px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wsCaret{display:inline-block;color:var(--dsw-alias-label-tertiary);font-size:10px;transition:transform .15s;flex:none}
+  .wsGroup.collapsed .wsCaret{transform:rotate(-90deg)}
+  .wsGroup.collapsed .wsSessions{display:none}
+  .wsSessions{border:0;padding:2px 0 2px 14px;margin-left:8px;border-radius:6px}
+  /* 推送数据行：背景色与字体风格与拉取 (.prow) 完全一致；无点击、悬停不变色
+     关键：显式给灰底(bg-layer-2)，抵消外层 .wsGroup 的白底，否则会显示白底且 hover 露出白底＝变色 */
+  /* 推送数据行：行高与拉取 .prow 完全一致（52px / padding 8px 4px） */
+  .wsSessions .srow{display:grid;grid-template-columns:minmax(0,1fr) 16px;align-items:center;gap:8px;min-height:52px;
+    padding:8px 4px;border-bottom:1px solid var(--dsw-alias-border-l1);cursor:pointer;
+    background:var(--dsw-alias-bg-layer-2)}
+  .wsSessions .srow:last-child{border-bottom:0}
+  .wsSessions .srow .content{display:block;min-width:0}
+  .wsSessions .srow:hover,.wsSessions .srow:focus{background:var(--dsw-alias-bg-layer-2)}
+  .wsSessions .srow .stitle{display:block;line-height:20px;font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default}
+  .wsSessions .srow .stitle:hover{color:var(--dsw-alias-label-primary)}
+  .wsSessions .srow .suid{display:block;margin-top:1px;line-height:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pushSizeHint{color:var(--dsw-alias-label-tertiary);font-size:11px}
+  .inlineUnit{display:flex;align-items:center;gap:6px}
+  .inlineUnit input[type=number]{width:110px}
+  .inlineUnit .unit{color:var(--dsw-alias-label-tertiary);font-size:12px}
+
+  /* 详情弹窗（模态框） */
+  .modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.42);display:none;align-items:center;justify-content:center;z-index:100}
+  .modal-mask.show{display:flex}
+  .modal{width:min(560px,92vw);max-height:82vh;overflow:auto;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);
+    border-radius:var(--dsw-radius-md);box-shadow:0 12px 40px rgba(0,0,0,.22)}
+  .modal.small{width:min(420px,92vw)}
+  .modalHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--dsw-alias-border-l2)}
+  .modalHead h3{margin:0;font-size:15px;font-weight:600}
+  .modalClose{border:0;background:transparent;color:var(--dsw-alias-label-tertiary);font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
+  .modalClose:hover{color:var(--dsw-alias-label-primary)}
+  .modalBody{padding:8px 18px 18px}
+  .kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--dsw-alias-border-l2);font-size:12px}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:var(--dsw-alias-label-tertiary)}
+  .kv .v{color:var(--dsw-alias-label-primary);word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .kv .v.plain{font-family:inherit}
+  .modalActions{display:flex;justify-content:flex-end;gap:8px;padding-top:14px}
+
+  .result{display:none;margin-top:10px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm);
+    background:var(--dsw-alias-bg-layer-1);white-space:pre-line;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+  .result.err{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}
+  .result.show{display:block}
+  .banner{display:none;align-items:center;gap:8px;padding:8px 12px;margin-bottom:12px;border-radius:var(--dsw-radius-sm);
+    border:.5px solid var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);font-size:12px;background:rgba(239,68,68,.06)}
+  .banner.show{display:flex}
+
+  .tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+  kbd{font:inherit;font-size:11px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l2);border-radius:4px;padding:1px 5px}
+  .footnote{margin-top:18px;color:var(--dsw-alias-label-tertiary);font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="nav">
+    <h3>设置</h3>
+    <div class="nav-item"><span class="ic">◎</span>通用</div>
+    <div class="nav-item"><span class="ic">◈</span>模型与供应商</div>
+    <div class="nav-item"><span class="ic">▤</span>工具与插件</div>
+    <div class="nav-item active"><span class="ic">↻</span>会话同步</div>
+    <div class="nav-item"><span class="ic">▦</span>归档的会话</div>
+  </aside>
+
+  <main class="main">
+    <div class="crumb">设置 / 会话同步</div>
+
+    <div class="banner" id="banner">⚠ 尚未配置中转目录 <code>syncDir</code>，请先在下方「连接配置」中填写。</div>
+
+    <!-- ① 连接配置 -->
+    <section class="settingsGroup">
+      <div class="settingsGroupHeading">
+        <h2 class="settingsGroupTitle"><span class="dot"></span>连接配置</h2>
+        <span class="count">git / gitee</span>
+      </div>
+      <div class="settingsRow">
+        <div class="label">中转媒介<span class="desc">选择同步使用的媒介</span></div>
+        <div class="field">
+          <div class="seg" id="mediumSeg">
+            <button class="on" data-v="git">Git</button>
+            <button data-v="gitee">Gitee</button>
+          </div>
+        </div>
+      </div>
+      <div class="settingsRow">
+        <div class="label">中转目录 (syncDir)<span class="desc">本地镜像与水位存放位置</span></div>
+        <div class="field"><input type="text" id="syncDir" value="D:\\dsh-sync" placeholder="例如 D:\\dsh-sync" /></div>
+      </div>
+      <div class="settingsRow" id="repoRow">
+        <div class="label">仓库地址 (repoUrl)<span class="desc" id="repoDesc">Git 远端；留空则仅本地镜像</span></div>
+        <div class="field"><input type="text" id="repoUrl" value="git@gitee.com:you/dsh-sync.git" placeholder="git@gitee.com:<账号>/dsh-sync.git" /></div>
+      </div>
+      <div class="settingsRow" id="branchRow">
+        <div class="label">分支 (branch)<span class="desc">默认 main</span></div>
+        <div class="field"><input type="text" id="branch" value="main" style="max-width:220px" /></div>
+      </div>
+      <div class="settingsRow">
+        <div class="label">本机标识 (machineId)<span class="desc">区分不同机器，避免水位覆盖</span></div>
+        <div class="field"><input type="text" id="machineId" value="office-pc" style="max-width:260px" /></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- 会话详情弹窗 -->
+<div class="modal-mask" id="detailMask" onclick="if(event.target===this)closeDetail()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modalHead">
+      <h3 id="detailTitle">会话详情</h3>
+      <button class="modalClose" onclick="closeDetail()" aria-label="关闭">×</button>
+    </div>
+    <div class="modalBody" id="detailBody"></div>
+    <div class="modalActions" style="padding:0 18px 18px">
+      <button class="btn" onclick="closeDetail()">关闭</button>
+      <button class="btn primary" id="detailPull">拉取此会话</button>
+    </div>
+  </div>
+</div>
+
+<!-- 二次删除确认弹窗 -->
+<div class="modal-mask" id="delMask" onclick="if(event.target===this)cancelDelete()">
+  <div class="modal small" role="alertdialog" aria-modal="true">
+    <div class="modalHead"><h3>确认删除</h3><button class="modalClose" onclick="cancelDelete()" aria-label="关闭">×</button></div>
+    <div class="modalBody" id="delBody" style="padding-top:16px"></div>
+    <div class="modalActions" style="padding:0 18px 18px">
+      <button class="btn" onclick="cancelDelete()">取消</button>
+      <button class="btn danger" id="delConfirm">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function seg(id, cb){
+    const el=document.getElementById(id); if(!el) return;
+    el.addEventListener('click', e=>{
+      const b=e.target.closest('button'); if(!b) return;
+      [...e.currentTarget.children].forEach(x=>x.classList.remove('on')); b.classList.add('on'); cb&&cb(b.dataset.v);
+    });
+  }
+  seg('mediumSeg', v=>{
+    // git / gitee 都是 Git 仓库，仓库地址与分支始终显示；仅占位符随媒介变化
+    document.getElementById('repoRow').style.display='';
+    document.getElementById('branchRow').style.display='';
+    const input=document.getElementById('repoUrl');
+    input.placeholder = v==='gitee' ? 'git@gitee.com:<账号>/dsh-sync.git' : 'git@<host>:<账号>/<仓库>.git';
+    document.getElementById('repoDesc').textContent = v==='gitee'
+      ? 'Gitee 私有仓库 SSH 地址；建议用 SSH key'
+      : 'Git 远端 SSH/HTTPS 地址；留空则仅本地镜像';
+  });
+
+  // ---- 拉取：平铺列表（无工作区分类）----
+  function filterPull(q){
+    q=(q||'').trim().toLowerCase();
+    document.querySelectorAll('#pullList .prow').forEach(r=>{
+      r.style.display=(!q||r.textContent.toLowerCase().includes(q))?'':'none';
+    });
+  }
+  // 行点击：必须严格点击标题“文字”本身才弹详情；点击行内其他任何位置切换勾选
+  function rowClick(ev, row){
+    if(ev.target.closest('button,input')) return;
+    // 仅当直接在 .stitle 元素上触发，且点击落在文字节点本身（非其空白/内边距）时才弹详情
+    const titleEl = ev.target.closest('.stitle');
+    if(titleEl && titleEl === ev.target){
+      const r = titleEl.getBoundingClientRect();
+      // 用 Range 精确测量文字占据的宽度，排除文字右侧的空白区域
+      const range = document.createRange(); range.selectNodeContents(titleEl);
+      const tw = range.getBoundingClientRect().width;
+      if((ev.clientX - r.left) <= tw + 1){ openDetail(row); return; }
+    }
+    const cb=row.querySelector('input[type=checkbox]');
+    if(cb){ cb.checked=!cb.checked; recalcPullCount(); }
+  }
+  // 拉取：选择数量 + 批量删除（二次确认）
+  function recalcPullCount(){
+    const p=[...document.querySelectorAll('#pullList .prow input[type=checkbox]')];
+    const all=[...document.querySelectorAll('#pullList .prow')];
+    const el=document.getElementById('listSelCount');
+    if(el) el.textContent='已选 '+p.filter(b=>b.checked).length+' / '+all.length+' 个会话';
+  }
+  let pendingIds=[];
+  function confirmDelete(ids, label){
+    pendingIds=ids;
+    document.getElementById('delBody').innerHTML='确定要删除 '+label+' 吗？<br/><span style="color:var(--dsw-alias-label-tertiary);font-size:11px">此操作仅从同步索引中移除，不会删除本机原始会话文件。</span>';
+    document.getElementById('delMask').classList.add('show');
+  }
+  function deleteSelected(){
+    const ids=[...document.querySelectorAll('#pullList .prow input[type=checkbox]:checked')].map(b=>b.closest('.prow').dataset.uuid);
+    if(!ids.length){ show('请先勾选要删除的会话。',true); return; }
+    confirmDelete(ids, '所选 '+ids.length+' 个会话');
+  }
+  function cancelDelete(){ pendingIds=[]; document.getElementById('delMask').classList.remove('show'); }
+  const delConfirm=document.getElementById('delConfirm');
+  if(delConfirm) delConfirm.onclick=function(){
+    if(pendingIds.length){
+      document.querySelectorAll('#pullList .prow').forEach(r=>{ if(pendingIds.includes(r.dataset.uuid)) r.remove(); });
+      const n=pendingIds.length; cancelDelete(); recalcPullCount(); show('已删除 '+n+' 个会话的同步索引。');
+    }
+  };
+  function refreshList(){ recalcPullCount(); show('$ /session-sync list\\n已从 git commit 索引刷新会话（标题取自投影缓存 record.rows.title.val）。'); }
+  function pullAttachValue(){
+    const e=document.getElementById('pullAttach');
+    return e ? e.checked : true;
+  }
+  function pullOne(u){ closeDetail(); show('$ /session-sync pull_session '+u+(pullAttachValue()?' --attach=1':' --attach=0')+'\\n已恢复会话 '+u+(pullAttachValue()?' 及其附件':'（不含附件）')+'。'); }
+  function pullSelected(){
+    const ids=[...document.querySelectorAll('#pullList input[type=checkbox]:checked')].map(b=>b.closest('.prow').dataset.uuid);
+    if(!ids.length){ show('请先勾选要拉取的会话。',true); return; }
+    show('$ /session-sync pull_session '+ids.join(' ')+(pullAttachValue()?' --attach=1':' --attach=0')+'\\n已拉取 '+ids.length+' 个所选会话'+(pullAttachValue()?'（及附件）':'（不含附件）')+'。');
+  }
+
+  // ---- 会话详情弹窗 ----
+  function openDetail(row){
+    const d=row.dataset;
+    const title=row.querySelector('.stitle').textContent;  // 标题作为展示标题
+    const rows=[
+      ['会话标题', title],
+      ['UUID', d.uuid||'—'],
+      ['commit 描述', d.commit||'—'],
+      ['cwd', d.cwd||'—'],
+      ['来源机器', d.machine||'—'],
+      ['时间', d.time||'—'],
+      ['同步媒介', document.querySelector('#mediumSeg .on').textContent],
+    ];
+    document.getElementById('detailBody').innerHTML=rows.map(([k,v])=>'<div class="kv"><span class="k">'+k+'</span><span class="v plain">'+v+'</span></div>').join('');
+    document.getElementById('detailPull').onclick=()=>pullOne(d.uuid);
+    document.getElementById('detailMask').classList.add('show');
+  }
+  function closeDetail(){ document.getElementById('detailMask').classList.remove('show'); }
+
+  // ---- 推送配置：工作区勾选 ----
+  function toggleCollapse(head){ head.parentElement.classList.toggle('collapsed'); }
+  function toggleWsAll(headBox, tree){
+    const grp=headBox.closest('.wsGroup');
+    const target=headBox.checked;
+    grp.querySelectorAll('.wsSessions input[type=checkbox]').forEach(b=>b.checked=target);
+    recalcCounts();
+  }
+  function recalcCounts(){
+    const p=[...document.querySelectorAll('#wsTree .wsSessions input[type=checkbox]')];
+    const el=document.getElementById('pushSelCount');
+    if(el) el.textContent='已选 '+p.filter(b=>b.checked).length+' / '+p.length+' 个会话';
+  }
+  const wsTreeEl=document.getElementById('wsTree');
+  if(wsTreeEl) wsTreeEl.addEventListener('change',e=>{
+    if(e.target.matches('.wsSessions input[type=checkbox]')){
+      const grp=e.target.closest('.wsGroup');
+      const sbs=[...grp.querySelectorAll('.wsSessions input[type=checkbox]')];
+      grp.querySelector('.wsHead input[type=checkbox]').checked=sbs.every(b=>b.checked);
+      recalcCounts();
+    }
+  });
+  function filterTree(treeId,q){
+    q=(q||'').trim().toLowerCase();
+    document.querySelectorAll('#'+treeId+' .wsGroup').forEach(grp=>{
+      const wsText=grp.querySelector('.wsName').textContent.toLowerCase();
+      let shown=0;
+      grp.querySelectorAll('.wsSessions .srow').forEach(r=>{
+        const hit=!q||wsText.includes(q)||r.textContent.toLowerCase().includes(q);
+        r.style.display=hit?'':'none'; if(hit)shown++;
+      });
+      grp.style.display=(!q||shown>0)?'':'none';
+      if(q&&shown>0) grp.classList.remove('collapsed');
+    });
+  }
+  function syncAttachValue(){
+    const e=document.getElementById('syncAttach');
+    return e ? e.checked : false;
+  }
+  // 推送数据行：点击行任意位置（除勾选框本身）切换勾选，并同步工作区全选状态与计数
+  function pushRowClick(ev,row){
+    if(ev.target.closest('input')) return;
+    const cb=row.querySelector('input[type=checkbox]');
+    if(cb){ cb.checked=!cb.checked; cb.dispatchEvent(new Event('change',{bubbles:true})); }
+  }
+  recalcCounts();
+  recalcPullCount();
+
+  const result=document.getElementById('result');
+  function show(text, err){ if(!result) return; result.textContent=text; result.classList.toggle('err',!!err); result.classList.add('show'); }
+  function doAction(a){
+    const syncDir=document.getElementById('syncDir').value.trim();
+    if(!syncDir){ show('错误：请先配置中转目录 syncDir。',true); return; }
+    const selEl=document.getElementById('pushSelCount');
+    const sel=selEl?selEl.textContent:'（本页不展示推送，请使用侧边栏面板）';
+    const withAttach=syncAttachValue();
+    const limit=document.getElementById('attachMax').value;
+    const replies={ push:sel+' · 附件'+(withAttach?('同步(≤'+limit+'MB/文件)'):'不同步')+'\\n已推送：会话提交 2 条'+(withAttach?'，附件提交 1 条':'')+'，分支 main → origin/main 已更新。',
+      status:'medium: git\\nsyncDir: '+syncDir+'\\nmachineId: '+document.getElementById('machineId').value+'\\n分支: main · 工作区干净' };
+    show('$ /session-sync '+a+'\\n'+(replies[a]||'完成'));
+  }
+  function pushSelected(){
+    const ids=[...document.querySelectorAll('#wsTree .wsSessions input[type=checkbox]:checked')].map(b=>b.closest('.srow').dataset.uuid);
+    if(!ids.length){ show('请先勾选要推送的会话。',true); return; }
+    const withAttach=syncAttachValue();
+    const limit=document.getElementById('attachMax').value;
+    show('$ /session-sync push '+ids.join(' ')+(withAttach?' --attach=1 --max='+limit:' --attach=0')+
+      '\\n已推送所选 '+ids.length+' 个会话'+(withAttach?'（附件 ≤'+limit+'MB/文件）':'（不含附件）')+'。');
+  }
+</script>
+</body>
+</html>

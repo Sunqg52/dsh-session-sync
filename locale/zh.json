@@ -1,0 +1,14 @@
+{
+  "meta": {
+    "title": "会话同步 (Session Sync)",
+    "description": "通过 Git 仓库（Git / Gitee）在多台机器之间同步 DSH 会话、投影缓存、附件与任意文件；侧边栏一处打开会话同步、文件同步与连接配置。",
+    "detail": "docs/DETAIL.md",
+    "icon": "./icon.svg"
+  },
+  "tools": {
+    "session_sync": {
+      "title": "会话同步",
+      "description": "推送/拉取会话与附件；按 uuid + git commit 备注索引指定会话。"
+    }
+  }
+}

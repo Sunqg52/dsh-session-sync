@@ -1,0 +1,12 @@
+- insert:
+    - id: session-sync
+      name: '@local/dsh-session-sync'
+      config:
+        medium: git
+        syncDir: ''
+        repoUrl: ''
+        branch: main
+        machineId: ''
+        autoCommit: true
+        interval: 0
+        cloneWorkspaceDir: ''

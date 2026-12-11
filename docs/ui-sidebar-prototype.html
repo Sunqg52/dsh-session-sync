@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>会话同步插件 · 侧边栏展示原型</title>
+<style>
+  :root{
+    --dsw-alias-bg-layer-0:#f7f8fa; --dsw-alias-bg-layer-1:#ffffff; --dsw-alias-bg-layer-2:#f3f4f6;
+    --dsw-alias-border-l1:#e5e7eb; --dsw-alias-border-l2:#e2e4e8; --dsw-alias-border-l3:#c9ccd2;
+    --dsw-alias-label-primary:#1f2329; --dsw-alias-label-secondary:#646a73; --dsw-alias-label-tertiary:#8f959e;
+    --dsw-alias-state-business-primary:#3370ff; --dsw-alias-state-error-primary:#ef4444;
+    --dsw-radius-sm:8px; --dsw-radius-md:12px;
+  }
+  *{box-sizing:border-box}
+  /* 细滚动条（拉取 / 推送列表面板） */
+  .flatlist::-webkit-scrollbar,.tree::-webkit-scrollbar{width:8px}
+  .flatlist::-webkit-scrollbar-thumb,.tree::-webkit-scrollbar-thumb{background:var(--dsw-alias-border-l3);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+  .flatlist::-webkit-scrollbar-thumb:hover,.tree::-webkit-scrollbar-thumb:hover{background:var(--dsw-alias-label-tertiary);background-clip:padding-box}
+  .flatlist::-webkit-scrollbar-track,.tree::-webkit-scrollbar-track{background:transparent}
+  .flatlist,.tree{scrollbar-width:thin;scrollbar-color:var(--dsw-alias-border-l3) transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--dsw-alias-bg-layer-0);color:var(--dsw-alias-label-primary);font-size:14px;line-height:22px;height:100vh;overflow:hidden}
+  .app{display:flex;height:100vh}
+
+  .main{flex:1;min-width:0;overflow:auto;padding:20px clamp(18px,2.4vw,36px) 48px}
+  .main>*{max-width:960px}
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:4px 0 12px}
+  .head h1{margin:0;font-size:19px;line-height:27px}
+
+  .card{margin:0 0 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);
+    background:var(--dsw-alias-bg-layer-2);overflow:hidden}
+  .card>.h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:0 10px}
+  .card>.h .t{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+  .card>.h .t i{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-business-primary);font-style:normal}
+  .card>.h .c{color:var(--dsw-alias-label-tertiary);font-size:11px}
+  .row{display:grid;grid-template-columns:160px minmax(0,1fr);align-items:center;gap:12px;min-height:44px;
+    padding:6px 12px;border-top:1px solid var(--dsw-alias-border-l2)}
+  .row .l{font-size:12px;font-weight:500}
+  .row .l small{display:block;color:var(--dsw-alias-label-tertiary);font-size:11px;font-weight:400}
+  /* 文本前勾选框（附件开关） */
+  .ckLabel{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;font-size:12px;font-weight:500}
+  .ckLabel input[type=checkbox]{width:14px;height:14px;accent-color:var(--dsw-alias-state-business-primary);cursor:pointer;margin:0}
+  .btn{border:.5px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);
+    height:28px;padding:0 11px;border-radius:var(--dsw-radius-sm);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:var(--dsw-alias-state-business-primary)}
+  .btn.primary{background:var(--dsw-alias-state-business-primary);color:#fff;border-color:var(--dsw-alias-state-business-primary)}
+  .btn.danger{color:var(--dsw-alias-state-error-primary)}
+  .btn.danger:hover{border-color:var(--dsw-alias-state-error-primary)}
+  .btn.sm{height:24px;padding:0 9px;font-size:11px}
+  .radio-group{display:inline-flex;align-items:center;gap:18px}
+  .radio{display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;color:var(--dsw-alias-label-secondary)}
+  .radio input{position:absolute;opacity:0;width:0;height:0}
+  .radio .dot{width:15px;height:15px;border:1.5px solid var(--dsw-alias-border-l3);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;transition:.12s}
+  .radio .dot:after{content:"";width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-state-business-primary);transform:scale(0);transition:.12s}
+  .radio input:checked + .dot{border-color:var(--dsw-alias-state-business-primary)}
+  .radio input:checked + .dot:after{transform:scale(1)}
+  .switch{width:30px;height:17px;border-radius:9px;background:var(--dsw-alias-border-l3);position:relative;cursor:pointer;transition:.15s;flex:none;display:inline-block;vertical-align:middle}
+  .switch:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:.15s}
+  .switch.on{background:var(--dsw-alias-state-business-primary)}
+  .switch.on:after{left:15px}
+  .attachRow{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  /* 推送附件两项：列宽不足时自动换行，各占一行 */
+  .row.attachRowWrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:center;min-height:44px}
+  .attachRow .segLabel{font-size:12px;color:var(--dsw-alias-label-secondary)}
+  .toolbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--dsw-alias-border-l2)}
+  input[type=text],input[type=number]{height:30px;padding:0 9px;border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);
+    background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;width:100%}
+  select.sel{height:30px;padding:0 8px;border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);
+    background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;cursor:pointer}
+  select.sel:focus{outline:none;border-color:var(--dsw-alias-state-business-primary)}
+  .row.optRow{grid-template-columns:auto minmax(0,1fr);gap:10px;min-height:40px}
+  .toolbarStack{display:flex;flex-direction:column;gap:8px;width:100%}
+  .toolbarStack .toolbar{border-top:0;padding:0}
+  .toolbarStack .rowLine{display:flex;align-items:center;gap:8px;width:100%}
+  .inlineUnit{display:inline-flex;align-items:center;gap:6px;width:auto}
+  .inlineUnit input{width:70px;display:inline-block}
+  .unit{color:var(--dsw-alias-label-tertiary);font-size:11px}
+  .search{flex:1}
+  .actions{display:flex;gap:6px;flex:none;align-items:center}
+  .seg{display:inline-flex;background:var(--dsw-alias-bg-layer-2);border:.5px solid var(--dsw-alias-border-l3);
+    border-radius:var(--dsw-radius-sm);padding:2px}
+  .seg button{border:0;background:transparent;color:var(--dsw-alias-label-secondary);height:22px;padding:0 8px;
+    border-radius:6px;font:inherit;font-size:11px;cursor:pointer}
+  .seg button.on{background:var(--dsw-alias-state-business-primary);color:#fff}
+
+  /* 拉取：平铺列表（无工作区分类） */
+  .flatlist{padding:4px 10px 8px;max-height:300px;overflow-y:auto;overscroll-behavior:contain}
+  .prow{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:8px;min-height:44px;
+    padding:6px 4px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+  .prow:last-child{border-bottom:0}
+  .prow:hover{background:var(--dsw-alias-bg-layer-2)}
+  .pcontent{display:block;min-width:0}
+  .stitle{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;max-width:100%;vertical-align:top;cursor:pointer}
+  .stitle:hover{color:var(--dsw-alias-state-business-primary)}
+  /* 时间 + UUID：列宽不足时自动换成两行 */
+  .pmeta{margin-top:2px;font-size:10px;color:var(--dsw-alias-label-tertiary);display:flex;flex-wrap:wrap;gap:1px 8px;align-items:center}
+  .ptime{color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+  .suid{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* 推送：工作区树 */
+  .tree{padding:6px 12px 10px;max-height:340px;overflow-y:auto;overscroll-behavior:contain}
+  .grp{border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);margin-bottom:7px;overflow:hidden}
+  .grp:last-child{margin-bottom:0}
+  .gh{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:8px;min-height:34px;padding:4px 10px;cursor:pointer;user-select:none}
+  .gh:hover{background:var(--dsw-alias-bg-layer-2)}
+  .gn{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;min-width:0;flex-wrap:wrap}
+  .gn .path{flex-basis:100%;margin-left:17px;color:var(--dsw-alias-label-tertiary);font-size:10px;font-weight:400;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .caret{color:var(--dsw-alias-label-tertiary);font-size:10px;transition:transform .15s}
+  .grp.collapsed .caret{transform:rotate(-90deg)}
+  .grp.collapsed .sessions{display:none}
+  .sessions{padding:2px 0 2px 14px;margin-left:8px;border-radius:6px}
+  /* 推送数据行：背景色与字体风格与拉取 (.prow) 完全一致；无点击、悬停不变色
+     关键：显式给灰底(bg-layer-2)，抵消外层 .grp 的白底，否则会显示白底且 hover 露出白底＝变色 */
+  /* 推送数据行：行高与拉取 .prow 完全一致（44px / padding 6px 4px） */
+  .srow{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:8px;min-height:44px;
+    padding:6px 4px;border-bottom:1px solid var(--dsw-alias-border-l1);cursor:pointer;
+    background:var(--dsw-alias-bg-layer-2)}
+  .sessions .srow:last-child{border-bottom:0}
+  .srow:hover,.srow:focus{background:var(--dsw-alias-bg-layer-2)}
+  .srow .stitle{display:inline;font-size:12px;font-weight:500;cursor:default}
+  .srow .stitle:hover{color:var(--dsw-alias-label-primary)}
+  .srow .suid{display:inline;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;
+    color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cnt{color:var(--dsw-alias-label-tertiary);font-size:11px}
+
+  .result{display:none;margin:8px 12px 10px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm);
+    background:var(--dsw-alias-bg-layer-1);white-space:pre-line;font-size:11px;line-height:17px;color:var(--dsw-alias-label-secondary)}
+  .result.show{display:block}
+
+  /* 弹窗 */
+  .modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.42);display:none;align-items:center;justify-content:center;z-index:100}
+  .modal-mask.show{display:flex}
+  .modal{width:min(560px,92vw);max-height:82vh;overflow:auto;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);
+    border-radius:var(--dsw-radius-md);box-shadow:0 12px 40px rgba(0,0,0,.2)}
+  .modal.small{width:min(400px,92vw)}
+  .modalHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--dsw-alias-border-l2)}
+  .modalHead h3{margin:0;font-size:15px;font-weight:600}
+  .modalClose{border:0;background:transparent;color:var(--dsw-alias-label-tertiary);font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
+  .modalBody{padding:8px 18px 18px}
+  .kv{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;padding:5px 0;font-size:12px;line-height:18px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:var(--dsw-alias-label-tertiary)}
+  .kv .v{color:var(--dsw-alias-label-primary);word-break:break-all}
+  .modalActions{display:flex;justify-content:flex-end;gap:8px;padding-top:14px}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--dsw-alias-bg-layer-2);padding:1px 4px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="main">
+    <!-- 拉取（置于推送之前；平铺列表 + 批量删除） -->
+    <section class="card">
+      <div class="h"><span class="t"><i></i>拉取</span><span class="c" id="listSelCount">已选 0 / 3</span></div>
+      <div class="row optRow"><label class="ckLabel"><input type="checkbox" id="pullAttach" checked />拉取附件</label>
+        <span class="field"></span>
+      </div>
+      <div class="toolbar">
+        <div class="search"><input type="text" id="pullSearch" placeholder="搜索会话标题 / UUID" oninput="filterPull(this.value)" /></div>
+        <div class="actions">
+          <button class="btn sm" onclick="refreshList()">刷新</button>
+          <button class="btn sm primary" onclick="pullSelected()">拉取所选</button>
+          <button class="btn sm danger" onclick="deleteSelected()">批量删除</button>
+        </div>
+      </div>
+      <div class="flatlist" id="pullList">
+        <div class="prow" data-uuid="11111111-2222-3333-4444-555555555555" data-time="2026-11-18 10:30" data-cwd="D-deepseek-harness-workspace" data-machine="office-pc" data-commit="[session-sync] session 11111111-2222-3333-4444-555555555555 | cwd=D-deepseek-harness-workspace | machine=office-pc | 2026-11-18T10:30:00" onclick="rowClick(event,this)">
+          <span class="pcontent"><span class="stitle">会话同步插件 UI 设计</span><span class="pmeta"><span class="ptime">2026-11-18 10:30</span><span class="suid">11111111-2222-3333-4444-555555555555</span></span></span>
+          <button class="btn sm" onclick="event.stopPropagation();pullOne('11111111-2222-3333-4444-555555555555')">拉取</button>
+          <input type="checkbox" onclick="event.stopPropagation();recalcPullCount()" />
+        </div>
+        <div class="prow" data-uuid="22222222-3333-4444-5555-666666666666" data-time="2026-11-17 09:12" data-cwd="D-deepseek-harness-workspace" data-machine="home-pc" data-commit="[session-sync] session 22222222-3333-4444-5555-666666666666 | cwd=D-deepseek-harness-workspace | machine=home-pc | 2026-11-17T09:12:00" onclick="rowClick(event,this)">
+          <span class="pcontent"><span class="stitle">归档插件源码阅读</span><span class="pmeta"><span class="ptime">2026-11-17 09:12</span><span class="suid">22222222-3333-4444-5555-666666666666</span></span></span>
+          <button class="btn sm" onclick="event.stopPropagation();pullOne('22222222-3333-4444-5555-666666666666')">拉取</button>
+          <input type="checkbox" onclick="event.stopPropagation();recalcPullCount()" />
+        </div>
+        <div class="prow" data-uuid="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" data-time="2026-11-16 21:12" data-cwd="E-LC-HCM" data-machine="home-pc" data-commit="[session-sync] session aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee | cwd=E-LC-HCM | machine=home-pc | 2026-11-16T21:12:00" onclick="rowClick(event,this)">
+          <span class="pcontent"><span class="stitle">HCM 报表取数排查</span><span class="pmeta"><span class="ptime">2026-11-16 21:12</span><span class="suid">aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee</span></span></span>
+          <button class="btn sm" onclick="event.stopPropagation();pullOne('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee')">拉取</button>
+          <input type="checkbox" onclick="event.stopPropagation();recalcPullCount()" />
+        </div>
+        <div class="prow" data-uuid="aa110000-0000-0000-0000-000000000001" data-time="2026-11-16 08:30" data-cwd="D-deepseek-harness-workspace" data-machine="office-pc" data-commit="[session-sync] session aa110000-0000-0000-0000-000000000001 | cwd=D-deepseek-harness-workspace | machine=office-pc | 2026-11-16T08:30:00" onclick="rowClick(event,this)">
+          <span class="pcontent"><span class="stitle">Git 同步水位排查</span><span class="pmeta"><span class="ptime">2026-11-16 08:30</span><span class="suid">aa110000-0000-0000-0000-000000000001</span></span></span>
+          <button class="btn sm" onclick="event.stopPropagation();pullOne('aa110000-0000-0000-0000-000000000001')">拉取</button>
+          <input type="checkbox" onclick="event.stopPropagation();recalcPullCount()" />
+        </div>
+        <div class="prow" data-uuid="bb220000-0000-0000-0000-000000000002" data-time="2026-11-15 17:20" data-cwd="E-LC-HCM" data-machine="home-pc" data-commit="[session-sync] session bb220000-0000-0000-0000-000000000002 | cwd=E-LC-HCM | machine=home-pc | 2026-11-15T17:20:00" onclick="rowClick(event,this)">
+          <span class="pcontent"><span class="stitle">报表模板配置</span><span class="pmeta"><span class="ptime">2026-11-15 17:20</span><span class="suid">bb220000-0000-0000-0000-000000000002</span></span></span>
+          <button class="btn sm" onclick="event.stopPropagation();pullOne('bb220000-0000-0000-0000-000000000002')">拉取</button>
+          <input type="checkbox" onclick="event.stopPropagation();recalcPullCount()" />
+        </div>
+        <div class="prow" data-uuid="cc330000-0000-0000-0000-000000000003" data-time="2026-11-15 10:05" data-cwd="D-deepseek-harness-workspace" data-machine="office-pc" data-commit="[session-sync] session cc330000-0000-0000-0000-000000000003 | cwd=D-deepseek-harness-workspace | machine=office-pc | 2026-11-15T10:05:00" onclick="rowClick(event,this)">
+          <span class="pcontent"><span class="stitle">附件去重方案讨论</span><span class="pmeta"><span class="ptime">2026-11-15 10:05</span><span class="suid">cc330000-0000-0000-0000-000000000003</span></span></span>
+          <button class="btn sm" onclick="event.stopPropagation();pullOne('cc330000-0000-0000-0000-000000000003')">拉取</button>
+          <input type="checkbox" onclick="event.stopPropagation();recalcPullCount()" />
+        </div>
+        <div class="prow" data-uuid="dd440000-0000-0000-0000-000000000004" data-time="2026-11-14 15:40" data-cwd="D-deepseek-harness-workspace" data-machine="office-pc" data-commit="[session-sync] session dd440000-0000-0000-0000-000000000004 | cwd=D-deepseek-harness-workspace | machine=office-pc | 2026-11-14T15:40:00" onclick="rowClick(event,this)">
+          <span class="pcontent"><span class="stitle">插件设置页改版</span><span class="pmeta"><span class="ptime">2026-11-14 15:40</span><span class="suid">dd440000-0000-0000-0000-000000000004</span></span></span>
+          <button class="btn sm" onclick="event.stopPropagation();pullOne('dd440000-0000-0000-0000-000000000004')">拉取</button>
+          <input type="checkbox" onclick="event.stopPropagation();recalcPullCount()" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 推送 -->
+    <section class="card">
+      <div class="h"><span class="t"><i></i>推送</span><span class="c" id="pushCnt">已选 0 / 8</span></div>
+      <!-- 推送附件：文本前勾选框 + 附件最大上限：同一行；列宽不足自动换行 -->
+      <div class="row attachRowWrap"><label class="ckLabel"><input type="checkbox" id="syncAttach" />同时同步附件</label>
+        <span class="attachRow">
+          <span class="segLabel">附件最大上限</span>
+          <span class="inlineUnit"><input type="number" id="attachMax" value="50" min="1" /><span class="unit">MB / 文件</span></span>
+        </span>
+      </div>
+      <div class="toolbar">
+        <div class="search"><input type="text" id="pushSearch" placeholder="搜索会话标题 / UUID / 工作区" oninput="filterTree('wsTree',this.value)" /></div>
+        <div class="actions">
+          <button class="btn primary sm" onclick="pushSelected()">推送所选</button>
+          <button class="btn sm" onclick="show('状态：syncDir=D:\\dsh-sync, branch=main')">状态</button>
+        </div>
+      </div>
+      <div class="tree" id="wsTree">
+        <div class="grp collapsed">
+          <div class="gh" onclick="toggleCollapse(this)">
+            <span class="gn"><span class="caret">▼</span><span>deepseek-harness-workspace</span><span class="path">D:\deepseek-harness-workspace</span></span>
+            <span class="cnt">6 个会话</span><input type="checkbox" onclick="event.stopPropagation();toggleWsAll(this,'wsTree')" />
+          </div>
+          <div class="sessions">
+            <div class="srow" data-uuid="0c63a76c-1590-4e13-9fe9-f9c27fd3041d" onclick="pushRowClick(event,this)"><span><span class="stitle">跨机器应用 dsh 会话</span><br/><span class="suid">0c63a76c-1590-4e13-9fe9-f9c27fd3041d</span></span><span></span><input type="checkbox" onclick="event.stopPropagation()" /></div>
+            <div class="srow" data-uuid="0be8fd35-9f7f-4994-9ed9-616c23d91abd" onclick="pushRowClick(event,this)"><span><span class="stitle">升级 dsh 至最新版本</span><br/><span class="suid">0be8fd35-9f7f-4994-9ed9-616c23d91abd</span></span><span></span><input type="checkbox" onclick="event.stopPropagation()" /></div>
+            <div class="srow" data-uuid="dc27129b-bdbe-43bf-a18d-470cb652202a" onclick="pushRowClick(event,this)"><span><span class="stitle">归档插件 UI 调研</span><br/><span class="suid">dc27129b-bdbe-43bf-a18d-470cb652202a</span></span><span></span><input type="checkbox" onclick="event.stopPropagation()" /></div>
+            <div class="srow" data-uuid="aa110000-0000-0000-0000-000000000001" onclick="pushRowClick(event,this)"><span><span class="stitle">Git 同步水位排查</span><br/><span class="suid">aa110000-0000-0000-0000-000000000001</span></span><span></span><input type="checkbox" onclick="event.stopPropagation()" /></div>
+            <div class="srow" data-uuid="cc330000-0000-0000-0000-000000000003" onclick="pushRowClick(event,this)"><span><span class="stitle">附件去重方案讨论</span><br/><span class="suid">cc330000-0000-0000-0000-000000000003</span></span><span></span><input type="checkbox" onclick="event.stopPropagation()" /></div>
+            <div class="srow" data-uuid="dd440000-0000-0000-0000-000000000004" onclick="pushRowClick(event,this)"><span><span class="stitle">插件设置页改版</span><br/><span class="suid">dd440000-0000-0000-0000-000000000004</span></span><span></span><input type="checkbox" onclick="event.stopPropagation()" /></div>
+          </div>
+        </div>
+        <div class="grp collapsed">
+          <div class="gh" onclick="toggleCollapse(this)">
+            <span class="gn"><span class="caret">▼</span><span>LC-HCM</span><span class="path">E:\LC-HCM</span></span>
+            <span class="cnt">2 个会话</span><input type="checkbox" onclick="event.stopPropagation();toggleWsAll(this,'wsTree')" />
+          </div>
+          <div class="sessions">
+            <div class="srow" data-uuid="aaaa1111-2222-3333-4444-555555555555" onclick="pushRowClick(event,this)"><span><span class="stitle">HCM 报表取数排查</span><br/><span class="suid">aaaa1111-2222-3333-4444-555555555555</span></span><span></span><input type="checkbox" onclick="event.stopPropagation()" /></div>
+            <div class="srow" data-uuid="bbbb2222-3333-4444-5555-666666666666" onclick="pushRowClick(event,this)"><span><span class="stitle">套打模板配置</span><br/><span class="suid">bbbb2222-3333-4444-5555-666666666666</span></span><span></span><input type="checkbox" onclick="event.stopPropagation()" /></div>
+          </div>
+        </div>
+      </div>
+      <div class="result" id="result"></div>
+    </section>
+  </main>
+</div>
+
+<!-- 会话详情弹窗 -->
+<div class="modal-mask" id="detailMask" onclick="if(event.target===this)closeDetail()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modalHead"><h3 id="detailTitle">会话详情</h3><button class="modalClose" onclick="closeDetail()">×</button></div>
+    <div class="modalBody" id="detailBody"></div>
+    <div class="modalActions" style="padding:0 18px 18px">
+      <button class="btn" onclick="closeDetail()">关闭</button>
+      <button class="btn primary" id="detailPull">拉取此会话</button>
+    </div>
+  </div>
+</div>
+
+<!-- 二次删除确认弹窗 -->
+<div class="modal-mask" id="delMask" onclick="if(event.target===this)cancelDelete()">
+  <div class="modal small" role="alertdialog" aria-modal="true">
+    <div class="modalHead"><h3>确认删除</h3><button class="modalClose" onclick="cancelDelete()">×</button></div>
+    <div class="modalBody" id="delBody" style="padding-top:16px"></div>
+    <div class="modalActions" style="padding:0 18px 18px">
+      <button class="btn" onclick="cancelDelete()">取消</button>
+      <button class="btn danger" id="delConfirm">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function show(t){
+    var el=document.getElementById('result');
+    el.textContent=t; el.classList.add('show');
+    clearTimeout(show._t); show._t=setTimeout(function(){el.classList.remove('show')},6000);
+  }
+  function pullAttach(){ var e=document.getElementById('pullAttach'); return e?e.checked:true; }
+
+  // 拉取：搜索（默认按时间降序，HTML 已按降序排列）
+  function filterPull(q){
+    q=(q||'').trim().toLowerCase();
+    document.querySelectorAll('#pullList .prow').forEach(function(r){
+      r.style.display=(!q||r.textContent.toLowerCase().includes(q))?'':'none';
+    });
+  }
+  // 行点击：必须严格点击标题“文字”本身才弹详情；点击行内其他任何位置切换勾选
+  function rowClick(ev,row){
+    if(ev.target.closest('button,input')) return;
+    var titleEl = ev.target.closest('.stitle');
+    if(titleEl && titleEl === ev.target){
+      var r = titleEl.getBoundingClientRect();
+      // 用 Range 精确测量文字占据的宽度，排除文字右侧的空白区域
+      var range = document.createRange(); range.selectNodeContents(titleEl);
+      var tw = range.getBoundingClientRect().width;
+      if((ev.clientX - r.left) <= tw + 1){ openDetail(row); return; }
+    }
+    var cb=row.querySelector('input[type=checkbox]');
+    if(cb){ cb.checked=!cb.checked; recalcPullCount(); }
+  }
+  // 拉取：选择数量 + 批量删除（二次确认）
+  function recalcPullCount(){
+    var p=[].slice.call(document.querySelectorAll('#pullList .prow input[type=checkbox]'));
+    var all=[].slice.call(document.querySelectorAll('#pullList .prow'));
+    document.getElementById('listSelCount').textContent='已选 '+p.filter(function(b){return b.checked}).length+' / '+all.length;
+  }
+  var pendingIds=[];
+  function confirmDelete(ids, label){
+    pendingIds=ids;
+    document.getElementById('delBody').innerHTML='确定要删除 '+label+' 吗？<br/><span style="color:var(--dsw-alias-label-tertiary);font-size:11px">此操作仅从同步索引中移除，不会删除本机原始会话文件。</span>';
+    document.getElementById('delMask').classList.add('show');
+  }
+  function deleteSelected(){
+    var ids=[].slice.call(document.querySelectorAll('#pullList .prow input[type=checkbox]:checked')).map(function(b){return b.closest('.prow').dataset.uuid});
+    if(!ids.length){ show('请先勾选要删除的会话。'); return; }
+    confirmDelete(ids, '所选 '+ids.length+' 个会话');
+  }
+  function cancelDelete(){ pendingIds=[]; document.getElementById('delMask').classList.remove('show'); }
+  document.getElementById('delConfirm').onclick=function(){
+    if(pendingIds.length){
+      document.querySelectorAll('#pullList .prow').forEach(function(r){ if(pendingIds.indexOf(r.dataset.uuid)>=0) r.remove(); });
+      var n=pendingIds.length; cancelDelete(); recalcPullCount(); show('已删除 '+n+' 个会话的同步索引。');
+    }
+  };
+  function refreshList(){ recalcPullCount(); show('已刷新会话索引'); }
+  function pullOne(u){ closeDetail(); show('$ /session-sync pull_session '+u+(pullAttach()?' --attach=1':' --attach=0')+'\n已恢复会话 '+u+(pullAttach()?' 及其附件':'（不含附件）')+'。'); }
+  function openDetail(row){
+    var d=row.dataset, title=row.querySelector('.stitle').textContent;
+    var rows=[['会话标题',title],['UUID',d.uuid||'—'],['时间',d.time||'—'],['commit 描述',d.commit||'—'],['cwd',d.cwd||'—'],['来源机器',d.machine||'—']];
+    document.getElementById('detailBody').innerHTML=rows.map(function(kv){return '<div class="kv"><span class="k">'+kv[0]+'</span><span class="v">'+kv[1]+'</span></div>'}).join('');
+    document.getElementById('detailPull').onclick=function(){pullOne(d.uuid)};
+    document.getElementById('detailMask').classList.add('show');
+  }
+  function closeDetail(){ document.getElementById('detailMask').classList.remove('show'); }
+
+  // 推送：工作区树
+  function toggleCollapse(head){ head.parentElement.classList.toggle('collapsed'); }
+  function toggleWsAll(box,tree){
+    var grp=box.closest('.grp'), t=box.checked;
+    grp.querySelectorAll('.sessions input[type=checkbox]').forEach(function(b){b.checked=t;});
+    recalcCounts();
+  }
+  // 推送数据行：点击行任意位置（除勾选框本身）切换勾选，并同步工作区全选状态与计数
+  function pushRowClick(ev,row){
+    if(ev.target.closest('input')) return;
+    var cb=row.querySelector('input[type=checkbox]');
+    if(cb){ cb.checked=!cb.checked; cb.dispatchEvent(new Event('change',{bubbles:true})); }
+  }
+  function recalcCounts(){
+    var boxes=[].slice.call(document.querySelectorAll('#wsTree .sessions input[type=checkbox]'));
+    document.getElementById('pushCnt').textContent='已选 '+boxes.filter(function(b){return b.checked}).length+' / '+boxes.length;
+  }
+  document.getElementById('wsTree').addEventListener('change',function(e){
+    if(e.target.matches('.sessions input[type=checkbox]')){
+      var grp=e.target.closest('.grp');
+      var sbs=[].slice.call(grp.querySelectorAll('.sessions input[type=checkbox]'));
+      grp.querySelector('.gh input[type=checkbox]').checked=sbs.every(function(b){return b.checked});
+      recalcCounts();
+    }
+  });
+  function filterTree(treeId,q){
+    q=(q||'').trim().toLowerCase();
+    document.querySelectorAll('#'+treeId+' .grp').forEach(function(grp){
+      var wsText=grp.querySelector('.gn').textContent.toLowerCase(), shown=0;
+      grp.querySelectorAll('.sessions .srow').forEach(function(r){
+        var hit=!q||wsText.includes(q)||r.textContent.toLowerCase().includes(q);
+        r.style.display=hit?'':'none'; if(hit)shown++;
+      });
+      grp.style.display=(!q||shown>0)?'':'none';
+      if(q&&shown>0) grp.classList.remove('collapsed');
+    });
+  }
+  function pushSelected(){
+    var ids=[].slice.call(document.querySelectorAll('#wsTree .sessions input[type=checkbox]:checked')).map(function(b){return b.closest('.srow').dataset.uuid});
+    if(!ids.length){ show('请先勾选要推送的会话。'); return; }
+    var at=document.getElementById('syncAttach').checked, lim=document.getElementById('attachMax').value;
+    show('$ /session-sync push '+ids.join(' ')+'\n已选 '+ids.length+' 个会话；同步附件：'+(at?'是':'否')+(at?('（上限 '+lim+'MB）'):'')+'。');
+  }
+  recalcCounts();
+  recalcPullCount();
+</script>
+</body>
+</html>

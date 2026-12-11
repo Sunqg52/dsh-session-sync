@@ -1,0 +1,14 @@
+{
+  "meta": {
+    "title": "Session Sync",
+    "description": "Sync DSH sessions, projection caches, attachments and arbitrary files across machines via a git repository (Git / Gitee); all controls live in one sidebar panel.",
+    "detail": "docs/DETAIL.md",
+    "icon": "./icon.svg"
+  },
+  "tools": {
+    "session_sync": {
+      "title": "Session Sync",
+      "description": "Push local DSH sessions/attachments to the exchange location, or pull from another machine."
+    }
+  }
+}
